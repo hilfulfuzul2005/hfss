@@ -108,6 +108,8 @@ const C={
 activities:{t:'সংগঠনের কার্যক্রম',f:[['title','শিরোনাম'],['desc','বিস্তারিত','t'],['photos','ছবি (একাধিক নির্বাচন করা যাবে)','m']]},
 rates:{t:'চাঁদার হার',f:[['cat','ধরন','s','সদস্য|উপদেষ্টা|শুভাকাঙ্ক্ষী|অতিথি'],['kind','চাঁদার প্রকার','s',KD],['amt','পরিমাণ (৳)','n']]},
 msgs:{t:'বাণী',f:[['by','নাম'],['post','পদবি'],['txt','বাণী','t']]},
+edu:{t:'শিক্ষা ও ক্যারিয়ার',f:[['title','শিরোনাম'],['date','তারিখ','d'],['txt','বিস্তারিত','t'],['photos','ছবি (একাধিক)','m'],['doc','ডকুমেন্ট/ফাইল (ঐচ্ছিক)','f']]},
+local:{t:'স্থানীয় সংবাদ',f:[['title','শিরোনাম'],['date','তারিখ','d'],['txt','বিস্তারিত','t'],['photos','ছবি (একাধিক)','m'],['doc','ডকুমেন্ট/ফাইল (ঐচ্ছিক)','f']]},
 notices:{t:'নোটিশ',f:[['title','নোটিশের শিরোনাম'],['date','তারিখ','d'],['cat','ধরন','s','সাধারণ|জরুরি|পরীক্ষা|অনুষ্ঠান'],['txt','বিস্তারিত','t'],['img','ছবি (ঐচ্ছিক)','i'],['doc','ডকুমেন্ট/PDF (ঐচ্ছিক)','f']]},
 covers:{t:'কভার ছবি',f:[['photo','ছবি','i']]},
 leaders:{t:'সভাপতি / সাধারণ সম্পাদক',f:[['post','পদ','s','সভাপতি|সাধারণ সম্পাদক'],['title','পদবী (ঐচ্ছিক; না দিলে স্বয়ংক্রিয়)'],['name','নাম'],['session','সেশন'],['mob','মোবাইল'],['addr','ঠিকানা'],['bio','পুরো জীবনী','t'],['photo','ছবি','i']]},
@@ -133,11 +135,11 @@ pay:{t:'চাঁদা/অনুদান জমা',f:[['mid','সদস্য
 dues:{t:'বকেয়া চাঁদা',f:[['mid','সদস্য আইডি'],['kind','চাঁদার প্রকার','s',KD],['amt','বাকি (৳)','n']]},
 assets:{t:'সম্পদের বিবরণ',f:[['name','সম্পদ'],['desc','বিবরণ'],['val','মূল্য (৳)','n']]}};
 const FIN=['ledger','pay','dues','assets','heads','fyset'];
-let rollMode=1,SB='res',SR=null,ERRS=[],P={},tab='home',U={r:'pub'},D={items:{},fin:{},members:[],results:[],apps:[],blood:[],perm:[],dons:[],res:[],nv:{},nc:[],audit:[]};
+let rollMode=1,SB='res',SR=null,ERRS=[],P={},tab='home',U={r:'pub'},D={items:{},fin:{},members:[],results:[],apps:[],blood:[],edu:[],local:[],perm:[],dons:[],res:[],nv:{},nc:[],audit:[]};
 const isStaff=()=>['admin','gs','fin'].includes(U.r);
 const can=c=>FIN.includes(c)?U.r==='fin':c==='blood'?U.r==='admin':(U.r==='admin'||U.r==='gs');
 const tb=c=>FIN.includes(c)?'fin_items':c==='blood'?'blood_donors':c==='dons'?'donations':c==='apps'?'applications':c==='members'||c==='results'?c:'items';
-const rows=c=>c==='members'?D.members:c==='results'?D.results:c==='apps'?D.apps:c==='blood'?D.blood:c==='dons'?D.dons:FIN.includes(c)?(D.fin[c]||[]):(D.items[c]||[]);
+const rows=c=>c==='members'?D.members:c==='results'?D.results:c==='apps'?D.apps:c==='blood'?D.blood:c==='edu'?D.edu:c==='local'?D.local:c==='dons'?D.dons:FIN.includes(c)?(D.fin[c]||[]):(D.items[c]||[]);
 const SET=()=>Object.assign({name:'হিলফুল ফুযুল শান্তি সংঘ',reg:'পটিয়া উপজেলা সমাজসেবায় নিবন্ধিত রেজিঃ নং- চট্ট: ৩১২৭/২০১৬ইং',addr:'কৈয়গ্রাম, পটিয়া, চট্টগ্রাম।',regno:'রেজিঃ নং-চট্ট: ৩১২৭/২০১৬'},(D.items.settings||[])[0]||{});
 const busy=v=>{$('#ld').style.display=v?'block':'none'};
 async function get(n,p){try{const {data,error}=await p;if(error)throw error;try{localStorage.setItem('c_'+n,JSON.stringify(data))}catch(e){}return data}catch(e){ERRS.push((e&&e.message)||String(e));try{return JSON.parse(localStorage.getItem('c_'+n))||[]}catch(_){return[]}}}
@@ -152,6 +154,8 @@ D.fin={};if(st)for(const r of await get('fin',sb.from('fin_items').select('*').o
 const ag=['admin','gs'].includes(U.r);
 D.results=ag?flat(await get('results',sb.from('results').select('*').order('id'))):[];
 D.apps=ag?flat(await get('apps',sb.from('applications').select('*').order('id'))):[];
+D.edu=flat(await get('edu',sb.from('items').select('*').eq('kind','edu').order('id',{ascending:false})));
+D.local=flat(await get('local',sb.from('items').select('*').eq('kind','local').order('id',{ascending:false})));
 D.blood=flat(await get('blood',sb.from('blood_donors').select('id,data').order('id')));
 D.perm=U.r==='admin'?(await get('perm',sb.from('profiles').select('member_no').eq('can_apply',true))).map(x=>x.member_no):[];
 D.dons=['admin','gs','fin'].includes(U.r)?(await get('dons',sb.from('donations').select('*').order('id',{ascending:false}))).map(r=>({id:r.id,status:r.status,...r.data})):[];
@@ -219,7 +223,7 @@ const V={
 home:()=>{const s=SET(),L=[['fb','ফেসবুক'],['yt','ইউটিউব'],['web','ওয়েবসাইট']].filter(([k])=>/^https?:\/\//.test(s[k]||'')),ph=['ph1','ph2','ph3'].filter(k=>s[k]);
 return socHtml()+donBtn()+mqHtml()+`<div class="lay"><div>${nbHtml(5)}${adsHtml()}</div><aside class="sd">${sideHtml()}</aside></div><h3>সংগঠনের কার্যক্রম</h3>${cards('activities',actH)}${form('activities')}${rcptCard()}<h3>যোগাযোগ</h3>${ph.map(k=>`<a class="ln r" href="tel:${esc(nb(s[k]))}">📞 ${esc(s[k])}</a>`).join('')||'<p class="mu">নম্বর দেওয়া হয়নি</p>'}${s.email?`<p>ইমেইল: <b>${esc(s.email)}</b></p>`:''}<h3>বাণী</h3>${cards('msgs',a=>`${esc(a.txt)}<br><b>— ${esc(a.by)}</b> <span class="mu">${esc(a.post)}</span>`)}${form('msgs')}`},
 notices:()=>`<h3>নোটিশ</h3>${nbHtml(0)}${form('notices')}`,
-srch:()=>srchHtml(),res:()=>resView(),
+edu:()=>postTab('edu'),local:()=>postTab('local'),srch:()=>srchHtml(),res:()=>resView(),
 members:()=>{const ms=D.members;return`<h3>সদস্য তালিকা (মোট ${ms.length}, সক্রিয় ${ms.filter(m=>m.status==='সক্রিয়').length})</h3>${isStaff()?`<p><button class="b" onclick="exp('members','সদস্য-তালিকা')">Excel (CSV) নামান</button> <button class="b" onclick="prtT('members','সদস্য তালিকা')">তালিকা PDF</button></p>`:''}${importCard('members')}${tbl('members')}${form('members')}`},
 exec:()=>sec('exec')+importCard('exec'),gen:()=>sec('gen')+importCard('gen'),blood:()=>`<h3>ব্লাড ডোনার</h3>${tbl('blood')}${U.r==='admin'?form('blood'):form('blood',2)}<h3>নিজের তথ্য সংশোধন</h3><div class="card fg"><p class="mu" style="margin:0">তথ্য যোগ করার সময় দেওয়া মোবাইল নম্বর ও পিন দিন। নিজের তথ্য ছাড়া অন্য কারো তথ্য বদলানো বা মোছা যায় না।</p><label>মোবাইল নম্বর<input id="bm" inputmode="tel"></label><label>পিন<input id="bp" type="password" inputmode="numeric"></label><button onclick="bloodMine()">তথ্য আনুন</button></div>`,
 lists:()=>['advisors','donors','land','past'].map(c=>sec(c)).join(''),
@@ -299,7 +303,7 @@ const sideHtml=()=>['সভাপতি','সাধারণ সম্পাদ�
 function showL(id){const a=rows('leaders').find(x=>x.id===id);if(!a)return;modal(`<div style="text-align:center">${a.photo?`<img src="${esc(a.photo)}" style="width:170px;height:210px;object-fit:cover;border-radius:8px;border:2px solid var(--pr)">`:''}<h2 style="margin:8px 0 0;color:var(--pr)">${esc(a.name)}</h2><div style="color:var(--re);font-weight:700">${esc(a.title||a.post)}</div></div><div class="kv" style="margin-top:10px"><span class="mu">সেশন</span><span>${esc(a.session)}</span><span class="mu">ঠিকানা</span><span>${esc(a.addr)}</span><span class="mu">মোবাইল</span><span>${a.mob?`<a href="tel:${esc(nb(a.mob))}">📞 ${esc(a.mob)}</a>`:''}</span></div>${a.bio?`<h3>জীবনী</h3><p style="white-space:pre-wrap">${esc(a.bio)}</p>`:''}`)}
 let Q='',HS='',SI=0,STM=null;
 function doSearch(){Q=$('#qs').value.trim();if(!Q)return;tab='srch';render()}
-function srchHtml(){const q=Q.toLowerCase(),M=[['activities','home'],['notices','notices'],['news','news'],['events','events'],['branches','branches'],['msgs','home'],['leaders','home'],['exec','exec'],['gen','gen'],['blood','blood'],['advisors','lists'],['donors','lists'],['land','lists'],['past','lists'],['members','members'],['apps','apps'],['results','sch']];let h=`<h3>খোঁজার ফলাফল: “${esc(Q)}”</h3>`,n=0;
+function srchHtml(){const q=Q.toLowerCase(),M=[['activities','home'],['notices','notices'],['news','news'],['events','events'],['branches','branches'],['msgs','home'],['leaders','home'],['exec','exec'],['gen','gen'],['edu','edu'],['local','local'],['blood','blood'],['advisors','lists'],['donors','lists'],['land','lists'],['past','lists'],['members','members'],['apps','apps'],['results','sch']];let h=`<h3>খোঁজার ফলাফল: “${esc(Q)}”</h3>`,n=0;
 for(const [c,t] of M){const f=C[c].f.filter(x=>!['p','i','f','m','g','v','h'].includes(x[2])&&((isStaff()&&(c!=='apps'||can('apps')))||!C[c].pub||C[c].pub.includes(x[0])));
 for(const r of rows(c)){if(!f.some(x=>String(r[x[0]]??'').toLowerCase().includes(q)))continue;n++;h+=`<div class="card"><b style="color:var(--re)">${C[c].t}</b><br>${f.slice(0,3).map(x=>esc(r[x[0]])).filter(Boolean).join(' — ')}<br><button class="e" onclick="${c==='notices'?`showN(${r.id})`:`go('${t}')`}">খুলুন</button></div>`}}
 return h+(n?'':'<p class="mu">কিছু পাওয়া যায়নি।</p>')}
@@ -362,7 +366,7 @@ const nlink=id=>location.origin+location.pathname+'#news-'+id;
 async function cp(t,m){m=m||'লিংক কপি হয়েছে';try{await navigator.clipboard.writeText(t);alert(m)}catch(e){const i=document.createElement('input');i.value=t;document.body.appendChild(i);i.select();try{document.execCommand('copy');alert(m)}catch(_){prompt('কপি করুন:',t)}i.remove()}}
 const cpN=id=>cp(nlink(id));
 function route(){const m=location.hash.match(/^#news-(\d+)/);if(m){tab='news';NH=+m[1]}else{const t=location.hash.slice(1);if(t&&TL[t]&&(!TL[t][1]||TL[t][1]()))tab=t}}
-addEventListener('hashchange',()=>{route();render()});
+addEventListener('hashchange',()=>{routeNF();render()});
 async function bloodMine(){const m=$('#bm').value,p=$('#bp').value;if(!m||!p)return alert('মোবাইল নম্বর ও পিন দিন');busy(1);const {data,error}=await sb.rpc('blood_get',{p_mob:m,p_pin:p});busy(0);if(error)return alert('ত্রুটি: '+error.message);if(!data)return alert('মিলছে না। মোবাইল নম্বর ও পিন ঠিক আছে কিনা দেখুন।');BM={mob:m,pin:p,d:data};showBM()}
 function showBM(){const d=BM.d;modal(`<h3 style="margin-top:0">আপনার তথ্য সংশোধন</h3><div class="fg"><label>নাম<input id="bn_n" value="${esc(d.name)}"></label><label>ব্লাড গ্রুপ<select id="bn_g">${'A+|A-|B+|B-|O+|O-|AB+|AB-'.split('|').map(x=>`<option${x===d.grp?' selected':''}>${x}</option>`).join('')}</select></label><label>মোবাইল নম্বর<input id="bn_m" value="${esc(d.mob)}"></label><label>ঠিকানা<input id="bn_a" value="${esc(d.addr)}"></label><label>নতুন পিন (বদলাতে চাইলে)<input id="bn_p" type="password" inputmode="numeric"></label><button onclick="saveBM()">সংরক্ষণ করুন</button></div>`)}
 async function saveBM(){busy(1);const {error}=await sb.rpc('blood_update',{p_mob:BM.mob,p_pin:BM.pin,p_data:{name:$('#bn_n').value.trim(),grp:$('#bn_g').value,mob:$('#bn_m').value.trim(),addr:$('#bn_a').value.trim()},p_new_pin:$('#bn_p').value||null});busy(0);if(error)return alert('ত্রুটি: '+error.message);$('#md').remove();BM=null;alert('আপনার তথ্য হালনাগাদ হয়েছে');await refresh()}
@@ -425,7 +429,7 @@ function seatPdf(){const c=($('#ap_cls')||{}).value||'';const ord=rollMode===2?(
 if(!L.length)return alert('রোল নম্বরসহ কোনো আবেদন নেই। আগে রোল নম্বর তৈরি করুন।');
 const s=SET(),yr=s.ex_year,slip=a=>`<div class="sl8"><div class="sli"><div style="font-weight:700;color:#0b5d3b;font-size:.92rem">মওলা আলী (রাঃ) ব্রিলিয়ান্ট টাচ্ বৃত্তি পরীক্ষা${yr?'-'+bd(yr)+'ইং':''}</div><div><span style="display:inline-block;border:2px solid #8b1a1a;border-radius:22px;padding:3px 26px;font-size:1.35rem;font-weight:700;color:#8b1a1a">আসন বিন্যাস</span></div><div style="font-size:1.2rem;font-weight:700">${esc(a.name)}</div><div>শ্রেণী: <b>${esc(a.cls)}</b> &nbsp;|&nbsp; রোল: <b style="font-size:1.3rem;color:#8b1a1a">${esc(a.roll)}</b></div><div style="font-size:.8rem;font-weight:600">পরিচালনায়: ${esc(s.name)}</div></div></div>`;
 const H=L.map(slip);let out='';for(let i=0;i<H.length;i+=8)out+=`<div class="seatp">${H.slice(i,i+8).join('')}</div>`;pr(out,1)}
-let RQ='',RF='',RE=null;
+let NF=null,RQ='',RF='',RE=null;
 const RST=['খসড়া','চূড়ান্ত','বাস্তবায়িত'],RCOL={'খসড়া':'#7a4b00','চূড়ান্ত':'#0b5d3b','বাস্তবায়িত':'#1a5fb4'};
 const stb=s=>`<span class="stb" style="background:${RCOL[s]||'#7a4b00'};color:#fff">${esc(s||'খসড়া')}</span>`;
 const todayS=()=>new Date().toISOString().slice(0,10);
@@ -469,9 +473,13 @@ async function addCmt(id){const b=$('#ct_'+id).value.trim();if(!b)return alert('
 async function delCmt(id){if(!confirm('এই মন্তব্য মুছে ফেলবেন?'))return;busy(1);const {error}=await sb.from('news_comments').delete().eq('id',id);busy(0);if(error)alert('ত্রুটি: '+error.message);await refresh()}
 function obsNews(){if(isStaff()||!('IntersectionObserver' in window))return;let seen=[];try{seen=JSON.parse(localStorage.getItem('nvs')||'[]')}catch(e){}
 const io=new IntersectionObserver(es=>es.forEach(async e=>{if(!e.isIntersecting)return;const id=+e.target.dataset.nid;io.unobserve(e.target);if(seen.includes(id))return;seen.push(id);try{localStorage.setItem('nvs',JSON.stringify(seen.slice(-500)))}catch(_){}const {data}=await sb.rpc('news_view',{p_id:id});if(data!=null){D.nv[id]=data;const el=$('#nv_'+id);if(el)el.textContent=bd(data)}}),{threshold:.5});document.querySelectorAll('.nw').forEach(c=>io.observe(c))}
-const TL={home:['হোম'],news:['সংগঠন নিউজ'],branches:['অঙ্গ প্রতিষ্ঠান'],sch:['বৃত্তি পরীক্ষা'],events:['অনুষ্ঠান'],apps:['আবেদন'],notices:['নোটিশ'],members:['সদস্য'],exec:['কার্যকরী পরিষদ'],gen:['সাধারণ পরিষদ'],blood:['ব্লাড ডোনার'],res:['রেজুলেশন',()=>['gs','admin'].includes(U.r)],lists:['তালিকা'],fin:['আয়-ব্যয় ও হিসাব',()=>isStaff()],me:['আমার হিসাব',()=>U.r==='mem'],adm:['অ্যাডমিন',()=>U.r==='admin'],lg:['লগইন',()=>U.r==='pub'],out:['লগআউট',()=>U.r!=='pub']};
-const R=[['home','notices','news','branches','sch','events','apps','members','exec','gen','blood','lists','fin','res','me','adm','lg','out']];
-function go(t){if(t==='out')return logout();tab=t;SR=null;AR=null;NH=0;SB='res';render()}
+const postLink=(c,id)=>location.origin+location.pathname+'#'+c+'-'+id;
+const postTab=(c)=>{const FH=NF&&NF[0]===c?NF[1]:0;return`<h3>${C[c].t}</h3>${can(c)?form(c):''}${rows(c).map(r=>`<div class="card" id="p_${c}_${r.id}"${r.id===FH?' style="border-left-color:var(--re)"':''}><b style="font-size:1.1rem">${esc(r.title)}</b><span class="mu"> 📅 ${esc(bd(r.date||''))}</span><p style="white-space:pre-wrap">${esc(r.txt)}</p>${ssH(r.photos)}${r.doc?`<p><a class="ln" target="_blank" rel="noopener" href="${esc(r.doc)}">📎 ডকুমেন্ট খুলুন</a></p>`:''}<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0"><span class="mu" style="font-size:.78rem;word-break:break-all;flex:1">🔗 ${esc(postLink(c,r.id))}</span><button class="e" onclick="cp('${postLink(c,r.id)}','লিংক কপি হয়েছে')">লিংক কপি</button><button class="e" onclick="sharePost('${postLink(c,r.id)}','${esc(r.title)}')">শেয়ার</button></div>${cmtUI(c,r.id)}${can(c)?`<button class="e" onclick="edit('${c}',${r.id})">সম্পাদনা</button><button class="x" onclick="del('${c}',${r.id})">মুছুন</button>`:''}</div>`).join('')||'<p class="mu">কোনো পোস্ট নেই</p>'}`};
+function routeNF(){const m=location.hash.match(/^#(edu|local|news)-(\d+)/);NF=m?[m[1],+m[2]]:null;if(NF)tab=NF[0]}
+function sharePost(url,t){if(navigator.share)navigator.share({title:t,url:url}).catch(()=>{});else cp(url,'লিংক কপি হয়েছে')}
+const TL={home:['হোম'],news:['সংগঠন নিউজ'],branches:['অঙ্গ প্রতিষ্ঠান'],sch:['বৃত্তি পরীক্ষা'],events:['অনুষ্ঠান'],apps:['আবেদন'],notices:['নোটিশ'],members:['সদস্য'],exec:['কার্যকরী পরিষদ'],gen:['সাধারণ পরিষদ'],edu:['শিক্ষা ও ক্যারিয়ার'],local:['স্থানীয় সংবাদ'],blood:['ব্লাড ডোনার'],res:['রেজুলেশন',()=>['gs','admin'].includes(U.r)],lists:['তালিকা'],fin:['আয়-ব্যয় ও হিসাব',()=>isStaff()],me:['আমার হিসাব',()=>U.r==='mem'],adm:['অ্যাডমিন',()=>U.r==='admin'],lg:['লগইন',()=>U.r==='pub'],out:['লগআউট',()=>U.r!=='pub']};
+const R=[['home','notices','edu','local','news','branches','sch','events','apps','members','exec','gen','blood','lists','fin','res','me','adm','lg','out']];
+function go(t){if(t==='out')return logout();tab=t;SR=null;AR=null;NH=0;NF=null;SB='res';render()}
 const bn=()=>ERRS.length?`<div class="card" style="border-left-color:var(--re)"><b style="color:var(--re)">⚠ সমস্যা:</b> ${esc(ERRS[0])}<br><span class="mu">(সার্ভারের তথ্য আনা যায়নি; থাকলে আগের সংরক্ষিত তথ্য দেখানো হচ্ছে)</span></div>`:'';
 function render(){const s=SET();
 const cov=rows('covers').filter(c=>c.photo),sig=JSON.stringify([s.name,s.logo,s.addr,s.reg,s.est_year,s.est_date,s.regno,s.cover_h,cov.map(c=>c.photo)]);
@@ -489,5 +497,5 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();DP=e});
 addEventListener('appinstalled',()=>{$('#ins').style.display='none'});
 async function installApp(){if(DP){DP.prompt();await DP.userChoice;DP=null;return}alert(/iphone|ipad|ipod/i.test(navigator.userAgent)?'Safari-তে নিচের শেয়ার (⬆) বাটন চেপে "Add to Home Screen" বেছে নিন।':'ব্রাউজারের মেনু (⋮) চেপে "Install app" বা "Add to Home screen" বেছে নিন।')}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-route();render();init();visitInit();
+routeNF();route();render();init();visitInit();
 </script></body></html>
