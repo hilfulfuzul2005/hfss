@@ -1,0 +1,37 @@
+name: deploy-site
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: শেয়ার-পাতা তৈরি
+        run: node scripts/gen-share.mjs
+        env:
+          SUPABASE_URL: https://ezdupjetnvhpjcfqgluf.supabase.co
+          SUPABASE_KEY: sb_publishable_cQlaF1hrMDC51Zf0PnanQA_vbhvwqXq
+          SITE_URL: https://hilfulfuzul2005.org/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4
