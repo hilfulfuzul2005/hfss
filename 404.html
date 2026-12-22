@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>হিলফুল ফুযুল শান্তি সংঘ</title></head>
+<body style="font-family:sans-serif;text-align:center;padding:40px">
+<p id="m">অপেক্ষা করুন...</p>
+<script>
+var m=location.pathname.match(/^(.*?)\/(n|edu|local)\/(\d+)\/?$/);
+if(m){var h={n:'news',edu:'edu',local:'local'}[m[2]];location.replace(m[1]+'/#'+h+'-'+m[3])}
+else{document.getElementById('m').innerHTML='পাতাটি পাওয়া যায়নি। <a href="/">হোমে যান</a>'}
+</script></body></html>
